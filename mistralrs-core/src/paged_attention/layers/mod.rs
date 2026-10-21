@@ -94,6 +94,18 @@ pub mod paged_attention {
         ) -> Result<Tensor> {
             candle_core::bail!("Paged attention requires the CUDA or Metal feature flags.");
         }
+
+        // Fallback stub implementation for platforms without native PagedAttention CUDA kernels (Windows).
+        pub fn write_cache(
+            &self,
+            _key: &candle_core::Tensor,
+            _value: &candle_core::Tensor,
+            _key_cache: &mut candle_core::Tensor,
+            _value_cache: &mut candle_core::Tensor,
+            _input_metadata: &PagedAttentionInputMetadata,
+        ) -> candle_core::Result<()> {
+            candle_core::bail!("PagedAttention write_cache is not supported on Windows")
+        }
     }
 }
 

@@ -727,23 +727,33 @@ pub(crate) fn cuda_graph_startup_capture_allowed(q_len: usize) -> bool {
 pub(crate) fn prepare_fa3_decode_schedules(
     metadata: &PagedAttentionInputMetadata,
 ) -> candle_core::Result<()> {
-    let Some(flashinfer) = metadata.flashinfer.as_ref() else {
-        return Ok(());
-    };
-    flashinfer.for_each_fa3_decode_schedule(|prepare| {
-        mistralrs_paged_attn::fa3_prepare_decode_metadata(
-            mistralrs_paged_attn::Fa3DecodeMetadata {
-                paged_kv_indptr: prepare.paged_kv_indptr,
-                paged_kv_indices: prepare.paged_kv_indices,
-                paged_kv_last_page_len: prepare.paged_kv_last_page_len,
-                page_table: &prepare.buffers.page_table,
-                seqused_k: &prepare.buffers.seqused_k,
-                cu_seqlens_q: &prepare.buffers.cu_seqlens_q,
-                scheduler_metadata: &prepare.buffers.scheduler_metadata,
-            },
-            prepare.buffers.schedule(prepare.key)?,
-        )
-    })
+    // FlashAttention-3 and FlashInfer decode scheduling are supported on Unix targets only.
+    #[cfg(target_family = "unix")]
+    {
+        let Some(flashinfer) = metadata.flashinfer.as_ref() else {
+            return Ok(());
+        };
+        flashinfer.for_each_fa3_decode_schedule(|prepare| {
+            mistralrs_paged_attn::fa3_prepare_decode_metadata(
+                mistralrs_paged_attn::Fa3DecodeMetadata {
+                    paged_kv_indptr: prepare.paged_kv_indptr,
+                    paged_kv_indices: prepare.paged_kv_indices,
+                    paged_kv_last_page_len: prepare.paged_kv_last_page_len,
+                    page_table: &prepare.buffers.page_table,
+                    seqused_k: &prepare.buffers.seqused_k,
+                    cu_seqlens_q: &prepare.buffers.cu_seqlens_q,
+                    scheduler_metadata: &prepare.buffers.scheduler_metadata,
+                },
+                prepare.buffers.schedule(prepare.key)?,
+            )
+        })
+    }
+
+    #[cfg(not(target_family = "unix"))]
+    {
+        let _ = metadata;
+        Ok(())
+    }
 }
 
 /// One decode step, padded up to its graph batch bucket. Pad rows alias row 0 for reads and skip
