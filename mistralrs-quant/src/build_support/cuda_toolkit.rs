@@ -1,5 +1,4 @@
 pub const SUPPORTED_CUDA_TOOLKIT_VERSIONS: &[(usize, usize)] = &[
-    (13, 5), // Added manually TODO ??
     (13, 4),
     (13, 3),
     (13, 2),
